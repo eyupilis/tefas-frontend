@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Calendar, Settings, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { format } from 'date-fns';
+import { useDataRange } from '@/hooks/useAnalysis';
 
 interface HeaderProps {
   onRunAnalysis: () => void;
@@ -16,8 +17,21 @@ interface HeaderProps {
 }
 
 export function Header({ onRunAnalysis, isLoading }: HeaderProps) {
-  const [fromDate, setFromDate] = useState<Date>(new Date('2024-01-01'));
-  const [toDate, setToDate] = useState<Date>(new Date('2024-12-01'));
+  const { data: dateRange } = useDataRange();
+
+  const [fromDate, setFromDate] = useState<Date>(new Date());
+  const [toDate, setToDate] = useState<Date>(new Date());
+
+  // Update calendar when API returns data range
+  useEffect(() => {
+    if (dateRange?.minDate && dateRange?.maxDate) {
+      setFromDate(new Date(dateRange.minDate));
+      setToDate(new Date(dateRange.maxDate));
+    }
+  }, [dateRange]);
+
+  const minDate = dateRange?.minDate ? new Date(dateRange.minDate) : undefined;
+  const maxDate = dateRange?.maxDate ? new Date(dateRange.maxDate) : undefined;
 
   return (
     <header className="glass-card px-6 py-4 mb-6 animate-fade-in">
@@ -57,6 +71,12 @@ export function Header({ onRunAnalysis, isLoading }: HeaderProps) {
                   mode="single"
                   selected={fromDate}
                   onSelect={(date) => date && setFromDate(date)}
+                  disabled={(date) =>
+                    (minDate ? date < minDate : false) ||
+                    (maxDate ? date > maxDate : false) ||
+                    date > toDate // Can't be after toDate
+                  }
+                  defaultMonth={fromDate}
                   initialFocus
                 />
               </PopoverContent>
@@ -81,6 +101,12 @@ export function Header({ onRunAnalysis, isLoading }: HeaderProps) {
                   mode="single"
                   selected={toDate}
                   onSelect={(date) => date && setToDate(date)}
+                  disabled={(date) =>
+                    (minDate ? date < minDate : false) ||
+                    (maxDate ? date > maxDate : false) ||
+                    date < fromDate // Can't be before fromDate
+                  }
+                  defaultMonth={toDate}
                   initialFocus
                 />
               </PopoverContent>
